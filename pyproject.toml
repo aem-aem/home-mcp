@@ -1,0 +1,59 @@
+[project]
+name = "salfeld-mcp"
+version = "0.1.0"
+description = "Unofficial MCP servers: Salfeld Child Control and Ariston Velis water heater"
+requires-python = ">=3.11"
+dependencies = [
+    "httpx>=0.29.0,<0.30",
+    "mcp>=2.3.0,<3",
+    "pydantic>=2.14.4,<3",
+    "python-dotenv>=1.2.4,<2",
+]
+
+[project.scripts]
+salfeld-mcp = "salfeld_mcp.server:main"
+ariston-mcp = "ariston_mcp.server:main"
+home-mcp = "home_mcp.cli:entry"
+mcp-chat = "mcp_chat.cli:main"
+
+[project.optional-dependencies]
+agent = [
+    "strands-agents[openai]>=1.69.0",
+]
+
+[tool.uv.build-backend]
+# Independent packages live here: the Salfeld and Ariston MCP servers, the generic mcp-chat
+# agent, the building blocks shared by the MCP servers (mcp_kit), and home-mcp (starts both).
+module-name = ["salfeld_mcp", "ariston_mcp", "mcp_chat", "mcp_kit", "home_mcp"]
+
+[build-system]
+requires = ["uv_build>=0.13.10,<0.14.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+    "pytest-asyncio>=1.5.0",
+    "respx>=0.23.1",
+    "ruff>=0.17.6",
+]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests/unit", "tests/ariston", "tests/home", "tests/chat", "tests/live", "tests/live_ariston"]
+markers = [
+    "live: talks to the real portal, read-only (needs SALFELD_LIVE=1)",
+    "live_write: WRITES to the real portal and restores it (needs SALFELD_LIVE=1 and SALFELD_LIVE_WRITE=1)",
+    "ariston_live: talks to the real Ariston portal, read-only (needs ARISTON_LIVE=1)",
+    "ariston_live_write: WRITES to the real heater and restores it (needs ARISTON_LIVE=1 and ARISTON_LIVE_WRITE=1)",
+    "live_block: briefly BLOCKS the child's phone (also needs SALFELD_LIVE_BLOCK=1)",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]

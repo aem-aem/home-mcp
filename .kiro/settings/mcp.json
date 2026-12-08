@@ -1,0 +1,29 @@
+  {
+    "mcpServers": {
+      "salfeld": {
+        "command": "/kiro/.local/bin/uv",
+        "args": ["run", "--directory", "/workspace", "salfeld-mcp"],
+        "env": {
+          "SALFELD_ENV_FILE": "/workspace/.env",
+          "SALFELD_TIMEZONE": "Europe/Paris"
+        },
+        "disabled": false
+      },
+      "aws-docs": {
+        "command": "uvx",
+        "args": ["awslabs.aws-documentation-mcp-server@latest"],
+        "env": { "FASTMCP_LOG_LEVEL": "ERROR" },
+        "disabled": false
+      },
+      "aws-api": {
+        "command": "uvx",
+        "args": ["awslabs.aws-api-mcp-server@latest"],
+        "env": {
+          "AWS_REGION": "us-east-1",
+          "AWS_PROFILE": "default",
+          "READ_OPERATIONS_ONLY": "true"
+        },
+        "disabled": false
+      }
+    }
+  }
