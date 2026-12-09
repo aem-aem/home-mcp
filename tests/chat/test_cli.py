@@ -241,7 +241,7 @@ def test_without_the_agent_extra_the_message_says_how_to_install_it(monkeypatch)
     term = Terminal()
     code = cli.main(argv("http://127.0.0.1:1/mcp"), console=term.console)
     assert code == 2
-    assert "uv sync --extra agent" in term.err.getvalue()
+    assert "uv sync" in term.err.getvalue()
     assert "Traceback" not in term.err.getvalue()
 
 

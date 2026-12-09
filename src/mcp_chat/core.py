@@ -40,11 +40,11 @@ class Turn:
         return bool(self.approvals)
 
 
-INSTALL_HINT = "Installez l'extra de l'agent : uv sync --extra agent"
+INSTALL_HINT = "Lancez : uv sync"
 
 
-def require_agent_extra() -> None:
-    """Strands and the OpenAI client are optional: say how to get them instead of crashing."""
+def require_agent_deps() -> None:
+    """Say how to get Strands and the OpenAI client if they are missing, instead of crashing."""
     try:
         import openai  # noqa: F401
         import strands  # noqa: F401
@@ -105,7 +105,7 @@ class ChatAgent:
         """Connect to the MCP server and load its tools."""
         if self._started:
             return
-        require_agent_extra()
+        require_agent_deps()
         servers = self._settings.servers
         if not self._mcps:
             self._mcps = [build_mcp_client(server) for server in servers]

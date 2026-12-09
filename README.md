@@ -254,11 +254,9 @@ le paquet `mcp_chat`, qui n'importe rien de `salfeld_mcp` (on peut le déplacer 
 
 ### Installation
 
-Les dépendances de l'agent sont dans un extra, pour que le serveur seul reste léger :
-
-```bash
-uv sync --extra agent
-```
+Les dépendances de l'agent (Strands, client OpenAI) font partie du projet : `uv sync` suffit, il n'y a
+plus d'extra à demander. Sous Android/Termux, les outils de développement (`pytest`, `ruff`…) ne sont
+pas installés.
 
 Aucune télémétrie : OpenTelemetry est désactivé dès l'import, et les seules communications sont
 celles vers le serveur MCP et le LLM que vous indiquez.

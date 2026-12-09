@@ -94,7 +94,7 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     if importlib.util.find_spec("strands") is None:
         print(
-            "home-chat: l'agent n'est pas installé. Lancez : uv sync --extra agent",
+            "home-chat: l'agent n'est pas installé. Lancez : uv sync",
             file=sys.stderr,
         )
         return 2

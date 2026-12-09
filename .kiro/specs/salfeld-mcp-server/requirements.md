@@ -183,7 +183,7 @@ Décisions prises avec l'utilisateur :
 4. SI le serveur demande un jeton, ALORS L'agent DOIT l'envoyer en `Authorization: Bearer`, lu dans la variable d'environnement dont le nom est donné par `--mcp-token-env` (par défaut `MCP_TOKEN`), afin de pouvoir garder plusieurs jetons dans un même `.env`.
 5. L'agent DOIT conserver l'historique de la conversation jusqu'à la fin de la session, et la commande `/reset` DOIT l'effacer.
 6. SI le serveur MCP est injoignable, ALORS L'agent DOIT échouer au démarrage avec un message clair indiquant l'URL, sans afficher de secret.
-7. Les dépendances de l'agent DOIVENT être optionnelles (extra `agent`) : installer uniquement le serveur Salfeld n'installe ni Strands ni le client OpenAI.
+7. ~~Les dépendances de l'agent sont optionnelles (extra `agent`).~~ Remplacé à la demande de l'utilisateur : Strands et le client OpenAI sont des dépendances normales du projet (`uv sync` suffit) ; les outils de développement ne sont pas installés sous Android.
 8. L'agent NE DOIT envoyer aucune télémétrie, métrique ou trace à un tiers : les seules communications réseau sont celles vers le serveur MCP et le LLM configurés. Le code DOIT désactiver OpenTelemetry avant de charger Strands, et un test DOIT le vérifier.
 
 ### Exigence 14 – LLM compatible OpenAI et prompt système

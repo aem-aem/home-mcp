@@ -875,19 +875,15 @@ dependencies = [
     { name = "pydantic-core", version = "2.50.2", source = { registry = "https://pypi.org/simple" }, marker = "sys_platform != 'android'" },
     { name = "pydantic-core", version = "2.50.2", source = { registry = "https://termux-user-repository.github.io/pypi/" }, marker = "sys_platform == 'android'" },
     { name = "python-dotenv" },
-]
-
-[package.optional-dependencies]
-agent = [
     { name = "strands-agents", extra = ["openai"] },
 ]
 
 [package.dev-dependencies]
 dev = [
-    { name = "pytest" },
-    { name = "pytest-asyncio" },
-    { name = "respx" },
-    { name = "ruff" },
+    { name = "pytest", marker = "sys_platform != 'android'" },
+    { name = "pytest-asyncio", marker = "sys_platform != 'android'" },
+    { name = "respx", marker = "sys_platform != 'android'" },
+    { name = "ruff", marker = "sys_platform != 'android'" },
 ]
 
 [package.metadata]
@@ -900,16 +896,15 @@ requires-dist = [
     { name = "pydantic-core", marker = "sys_platform != 'android'", specifier = "==2.50.2" },
     { name = "pydantic-core", marker = "sys_platform == 'android'", specifier = "==2.50.2", index = "https://termux-user-repository.github.io/pypi/" },
     { name = "python-dotenv", specifier = ">=1.2.4,<2" },
-    { name = "strands-agents", extras = ["openai"], marker = "extra == 'agent'", specifier = ">=1.69.0" },
+    { name = "strands-agents", extras = ["openai"], specifier = ">=1.69.0" },
 ]
-provides-extras = ["agent"]
 
 [package.metadata.requires-dev]
 dev = [
-    { name = "pytest", specifier = ">=9.2.0" },
-    { name = "pytest-asyncio", specifier = ">=1.5.0" },
-    { name = "respx", specifier = ">=0.23.1" },
-    { name = "ruff", specifier = ">=0.17.6" },
+    { name = "pytest", marker = "sys_platform != 'android'", specifier = ">=9.2.0" },
+    { name = "pytest-asyncio", marker = "sys_platform != 'android'", specifier = ">=1.5.0" },
+    { name = "respx", marker = "sys_platform != 'android'", specifier = ">=0.23.1" },
+    { name = "ruff", marker = "sys_platform != 'android'", specifier = ">=0.17.6" },
 ]
 
 [[package]]

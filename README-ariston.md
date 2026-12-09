@@ -92,7 +92,6 @@ la connexion, identifiant de passerelle (affiché `***`).
 ## Utilisation avec `mcp-chat`
 
 ```bash
-uv sync --extra agent
 uv run ariston-mcp --transport streamable-http --port 8001     # premier terminal
 uv run mcp-chat --mcp-url http://127.0.0.1:8001/mcp \
   --base-url https://votre-llm.example/v1 --model nom-du-modele \

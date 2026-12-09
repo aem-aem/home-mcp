@@ -321,7 +321,7 @@ Les erreurs sont converties en réponses d'outil avec `isError=true` et un texte
 
 ### 11.2 Agent générique `mcp-chat` (exigences 13 à 16)
 
-Nouveau paquet `mcp_chat`, à côté de `salfeld_mcp`, dans `src/`. Il n'importe rien de `salfeld_mcp` et ne contient aucune mention de Salfeld : on peut le déplacer dans un autre dépôt tel quel. Ses dépendances sont dans un extra `agent` : `strands-agents[openai]`. Le serveur seul reste installable sans lui.
+Nouveau paquet `mcp_chat`, à côté de `salfeld_mcp`, dans `src/`. Il n'importe rien de `salfeld_mcp` et ne contient aucune mention de Salfeld : on peut le déplacer dans un autre dépôt tel quel. Ses dépendances (`strands-agents[openai]`) sont des dépendances normales du projet, sans extra (décision de l'utilisateur).
 
 ```
 src/mcp_chat/
@@ -390,7 +390,7 @@ mcp-chat --mcp-url http://127.0.0.1:8000/mcp --mcp-token-env SALFELD_MCP_TOKEN \
 ### 11.4 Écarts constatés à la réalisation
 
 - `MCPClient(url=..., headers=...)` de Strands construit lui-même le transport Streamable HTTP : aucune adaptation à `httpx2` n'est nécessaire, et `mcp` 2.3 cohabite avec Strands 1.69. Vérifié par des tests contre un vrai serveur MCP en HTTP, avec et sans jeton. Le repli sur `mcp<2` n'est donc pas nécessaire.
-- La politique d'approbation (`policy.py`) est séparée du hook Strands (`approval.py`) et la ligne de commande n'importe pas Strands : sans l'extra `agent`, `mcp-chat` affiche « Installez l'extra de l'agent : uv sync --extra agent » au lieu d'une trace.
+- La politique d'approbation (`policy.py`) est séparée du hook Strands (`approval.py`) et la ligne de commande n'importe pas Strands : si Strands manque, `mcp-chat` affiche « Lancez : uv sync » au lieu d'une trace.
 - Le jeton du serveur MCP n'est jamais une option de ligne de commande : on donne le nom de la variable (`--mcp-token-env`), comme pour la clé d'API qui ne se lit que dans l'environnement ou `.env`.
 - Télémétrie : Strands n'envoie rien par défaut (OpenTelemetry est opt-in et l'exportateur n'est pas installé). `mcp_chat/__init__.py` force quand même `OTEL_SDK_DISABLED=true` et les exportateurs à `none`, même si l'environnement dit le contraire.
 - Aucun serveur ne peut être démarré par l'outil de commande de cet environnement : le lancement du processus `salfeld-mcp --transport streamable-http` lui-même n'a donc pas été essayé ; les tests utilisent un vrai Uvicorn dans le processus de test.

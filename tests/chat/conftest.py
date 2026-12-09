@@ -1,6 +1,6 @@
 import pytest
 
-pytest.importorskip("strands", reason="install the agent extra: uv sync --extra agent")
+pytest.importorskip("strands", reason="install the dependencies: uv sync")
 
 
 @pytest.fixture(autouse=True)

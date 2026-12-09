@@ -12,6 +12,8 @@ dependencies = [
     "pydantic-core==2.50.2",
     "maturin==1.16.0",
     "python-dotenv>=1.2.4,<2",
+    # The mcp-chat agent (Strands + OpenAI client) is part of the project: no extra to ask for.
+    "strands-agents[openai]>=1.69.0",
 ]
 
 [project.scripts]
@@ -20,11 +22,6 @@ ariston-mcp = "ariston_mcp.server:main"
 home-mcp = "home_mcp.cli:entry"
 home-chat = "home_mcp.chat:entry"
 mcp-chat = "mcp_chat.cli:main"
-
-[project.optional-dependencies]
-agent = [
-    "strands-agents[openai]>=1.69.0",
-]
 
 [tool.uv.build-backend]
 # Independent packages live here: the Salfeld and Ariston MCP servers, the generic mcp-chat
@@ -36,11 +33,12 @@ requires = ["uv_build>=0.13.10,<0.14.0"]
 build-backend = "uv_build"
 
 [dependency-groups]
+# Installed by default (uv sync), except on Android/Termux where only the runtime is wanted.
 dev = [
-    "pytest>=9.2.0",
-    "pytest-asyncio>=1.5.0",
-    "respx>=0.23.1",
-    "ruff>=0.17.6",
+    "pytest>=9.2.0; sys_platform != 'android'",
+    "pytest-asyncio>=1.5.0; sys_platform != 'android'",
+    "respx>=0.23.1; sys_platform != 'android'",
+    "ruff>=0.17.6; sys_platform != 'android'",
 ]
 
 [tool.pytest.ini_options]

@@ -57,4 +57,4 @@ def test_bad_ports_are_refused_before_anything_starts(argv, capsys):
 def test_the_agent_extra_is_required(monkeypatch, capsys):
     monkeypatch.setattr(chat.importlib.util, "find_spec", lambda name: None)
     assert chat.main([]) == 2
-    assert "uv sync --extra agent" in capsys.readouterr().err
+    assert "uv sync" in capsys.readouterr().err
