@@ -7,6 +7,9 @@ dependencies = [
     "httpx>=0.29.0,<0.30",
     "mcp>=2.3.0,<3",
     "pydantic>=2.14.2,<3",
+    # Declared here (pydantic pins it exactly anyway) because tool.uv.sources below only applies
+    # to direct dependencies.
+    "pydantic-core==2.50.2",
     "python-dotenv>=1.2.4,<2",
 ]
 
@@ -51,10 +54,16 @@ markers = [
     "live_block: briefly BLOCKS the child's phone (also needs SALFELD_LIVE_BLOCK=1)",
 ]
 
-[tool.uv]
-# pydantic pins its pydantic-core exactly, so this also fixes pydantic (2.14.2). 2.50.2 is the
-# version with a prebuilt Termux wheel (see termux.sh): any other one would be compiled.
-constraint-dependencies = ["pydantic-core==2.50.2"]
+# pydantic-core is a Rust extension and PyPI has no wheel for Android: on Termux it comes, prebuilt,
+# from the Termux User Repository (wheels tagged android_24_*); everywhere else from PyPI.
+# 2.50.2 is the version published there for Python 3.14 that matches pydantic 2.14.2.
+[[tool.uv.index]]
+name = "termux-user-repository"
+url = "https://termux-user-repository.github.io/pypi/"
+explicit = true  # only used by the packages that name it in tool.uv.sources
+
+[tool.uv.sources]
+pydantic-core = { index = "termux-user-repository", marker = "sys_platform == 'android'" }
 
 [tool.ruff]
 line-length = 100

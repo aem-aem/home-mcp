@@ -1,9 +1,10 @@
 version = 1
 revision = 5
 requires-python = "==3.14.*"
-
-[manifest]
-constraints = [{ name = "pydantic-core", specifier = "==2.50.2" }]
+resolution-markers = [
+    "sys_platform == 'android'",
+    "sys_platform != 'android'",
+]
 
 [[package]]
 name = "annotated-types"
@@ -531,7 +532,8 @@ version = "2.14.2"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "annotated-types" },
-    { name = "pydantic-core" },
+    { name = "pydantic-core", version = "2.50.2", source = { registry = "https://pypi.org/simple" }, marker = "sys_platform != 'android'" },
+    { name = "pydantic-core", version = "2.50.2", source = { registry = "https://termux-user-repository.github.io/pypi/" }, marker = "sys_platform == 'android'" },
     { name = "typing-extensions" },
     { name = "typing-inspection" },
 ]
@@ -544,6 +546,9 @@ wheels = [
 name = "pydantic-core"
 version = "2.50.2"
 source = { registry = "https://pypi.org/simple" }
+resolution-markers = [
+    "sys_platform != 'android'",
+]
 dependencies = [
     { name = "typing-extensions" },
 ]
@@ -580,6 +585,23 @@ wheels = [
     { url = "https://files.pythonhosted.org/packages/08/66/dec78e28a604f3f4985f5a795d4da3e5fef78b0921aeb7f614ed7c780a32/pydantic_core-2.50.2-cp314-cp314t-win32.whl", hash = "sha256:0d090ae76d5b09c003600c7779b3adcf3d1b49268f616c5c51d844e54c8e318d", size = 2093179, upload-time = "2026-10-29T16:33:38.705Z" },
     { url = "https://files.pythonhosted.org/packages/d2/ea/79d9ee60648463804145d44b08f1e7e2474427d9704e3331d814483908b3/pydantic_core-2.50.2-cp314-cp314t-win_amd64.whl", hash = "sha256:9b01a092955c1c7530196ad526755cff4f2d11f37ca9a6fc9ebe37ca49a48977", size = 2220575, upload-time = "2026-10-29T16:33:39.929Z" },
     { url = "https://files.pythonhosted.org/packages/eb/01/aa6a7bd017c3228a41942da4fd788b86fb4aad9677212a4737a0c157fe74/pydantic_core-2.50.2-cp314-cp314t-win_arm64.whl", hash = "sha256:4ea01f30e119f1ec7a2034e85c40f491d469896aef02cd6436fd9292fe1be3fb", size = 2160866, upload-time = "2026-10-29T16:33:41.237Z" },
+]
+
+[[package]]
+name = "pydantic-core"
+version = "2.50.2"
+source = { registry = "https://termux-user-repository.github.io/pypi/" }
+resolution-markers = [
+    "sys_platform == 'android'",
+]
+dependencies = [
+    { name = "typing-extensions" },
+]
+wheels = [
+    { url = "https://github.com/tur-pypi-dists/python3.14-pydantic_core/releases/download/v2.50.2/pydantic_core-2.50.2-cp314-cp314-android_24_arm64_v8a.whl" },
+    { url = "https://github.com/tur-pypi-dists/python3.14-pydantic_core/releases/download/v2.50.2/pydantic_core-2.50.2-cp314-cp314-android_24_armeabi_v7a.whl" },
+    { url = "https://github.com/tur-pypi-dists/python3.14-pydantic_core/releases/download/v2.50.2/pydantic_core-2.50.2-cp314-cp314-android_24_x86.whl" },
+    { url = "https://github.com/tur-pypi-dists/python3.14-pydantic_core/releases/download/v2.50.2/pydantic_core-2.50.2-cp314-cp314-android_24_x86_64.whl" },
 ]
 
 [[package]]
@@ -806,6 +828,8 @@ dependencies = [
     { name = "httpx" },
     { name = "mcp" },
     { name = "pydantic" },
+    { name = "pydantic-core", version = "2.50.2", source = { registry = "https://pypi.org/simple" }, marker = "sys_platform != 'android'" },
+    { name = "pydantic-core", version = "2.50.2", source = { registry = "https://termux-user-repository.github.io/pypi/" }, marker = "sys_platform == 'android'" },
     { name = "python-dotenv" },
 ]
 
@@ -827,6 +851,8 @@ requires-dist = [
     { name = "httpx", specifier = ">=0.29.0,<0.30" },
     { name = "mcp", specifier = ">=2.3.0,<3" },
     { name = "pydantic", specifier = ">=2.14.2,<3" },
+    { name = "pydantic-core", marker = "sys_platform != 'android'", specifier = "==2.50.2" },
+    { name = "pydantic-core", marker = "sys_platform == 'android'", specifier = "==2.50.2", index = "https://termux-user-repository.github.io/pypi/" },
     { name = "python-dotenv", specifier = ">=1.2.4,<2" },
     { name = "strands-agents", extras = ["openai"], marker = "extra == 'agent'", specifier = ">=1.69.0" },
 ]
