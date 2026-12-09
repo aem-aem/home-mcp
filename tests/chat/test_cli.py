@@ -252,3 +252,30 @@ def test_importing_the_command_line_does_not_import_strands():
     code = "import sys, mcp_chat.cli; print('strands' in sys.modules, 'openai' in sys.modules)"
     out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, timeout=60)
     assert out.stdout.split() == ["False", "False"], out.stderr
+
+
+# --- Ctrl-C -----------------------------------------------------------------------------------
+
+
+def test_ctrl_c_is_not_left_to_asyncios_deferred_handler(monkeypatch):
+    """With asyncio's own handler the first Ctrl-C does nothing until input() returns."""
+    import signal
+
+    seen = {}
+    original = signal.getsignal(signal.SIGINT)
+
+    def fake_run(coro):
+        coro.close()
+        seen["handler"] = signal.getsignal(signal.SIGINT)
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(cli.asyncio, "run", fake_run)
+    term = Terminal()
+    code = cli.main(
+        argv("http://127.0.0.1:1/mcp"), console=term.console, agent_factory=factory_with([])
+    )
+    assert code == 130 and "Interrompu" in term.err.getvalue()
+    assert seen["handler"] not in (signal.default_int_handler, signal.SIG_DFL, signal.SIG_IGN)
+    with pytest.raises(KeyboardInterrupt):
+        seen["handler"](signal.SIGINT, None)
+    assert signal.getsignal(signal.SIGINT) is original  # restored afterwards

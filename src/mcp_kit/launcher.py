@@ -125,6 +125,84 @@ async def run_services(
                 await asyncio.wait_for(pump, 2)
 
 
+async def run_with_foreground(
+    services: list[Service],
+    foreground: list[str],
+    *,
+    write: Callable[[str], None],
+    ready_timeout: float = READY_TIMEOUT,
+    stop: asyncio.Event | None = None,
+) -> int:
+    """Run the services in the background and `foreground` (an interactive program) in front.
+
+    The services start in their own session, so a Ctrl-C typed in the terminal reaches only the
+    foreground program. Whatever ends it (exit, Ctrl-C, a crash), every service is stopped
+    afterwards. If a service dies first, the foreground program is stopped too.
+    Returns the foreground program's exit code, or 1 when a service failed.
+    """
+    stop = stop or asyncio.Event()
+    processes: list[asyncio.subprocess.Process] = []
+    pumps: list[asyncio.Task[None]] = []
+    front: asyncio.subprocess.Process | None = None
+    try:
+        for service in services:
+            process = await asyncio.create_subprocess_exec(
+                *service.command,
+                stdout=asyncio.subprocess.PIPE,
+                stderr=asyncio.subprocess.STDOUT,
+                start_new_session=True,
+            )
+            processes.append(process)
+            assert process.stdout is not None
+            pumps.append(asyncio.create_task(_pump(service.name, process.stdout, write)))
+        for service, process in zip(services, processes, strict=True):
+            if not await _wait_ready(service, process, ready_timeout):
+                write(f"{service.name} n'a pas démarré.")
+                return 1
+
+        front = await asyncio.create_subprocess_exec(*foreground)  # inherits the terminal
+        front_wait = asyncio.create_task(front.wait())
+        waiters = {
+            asyncio.create_task(p.wait()): s for p, s in zip(processes, services, strict=True)
+        }
+        stopper = asyncio.create_task(stop.wait())
+        done, _ = await asyncio.wait(
+            {front_wait, *waiters, stopper}, return_when=asyncio.FIRST_COMPLETED
+        )
+        for task in (*waiters, stopper):
+            task.cancel()
+        if front_wait in done:
+            return front.returncode or 0
+        died = [waiters[t] for t in done if t in waiters]
+        if died:
+            write(f"{died[0].name} s'est arrêté : fermeture de la conversation.")
+        await _stop([front])
+        return 1 if died else 0
+    finally:
+        if front is not None:
+            await _stop([front])
+        await _stop(processes)
+        for pump in pumps:
+            with contextlib.suppress(asyncio.CancelledError, Exception):
+                await asyncio.wait_for(pump, 2)
+
+
+def run_foreground_blocking(
+    services: list[Service], foreground: list[str], *, write: Callable[[str], None]
+) -> int:
+    """Blocking entry point. SIGINT is left to the foreground program; SIGTERM stops everything."""
+
+    async def main() -> int:
+        stop = asyncio.Event()
+        loop = asyncio.get_running_loop()
+        # A handler (not SIG_IGN): the foreground program must not inherit "ignore Ctrl-C".
+        loop.add_signal_handler(signal.SIGINT, lambda: None)
+        loop.add_signal_handler(signal.SIGTERM, stop.set)
+        return await run_with_foreground(services, foreground, write=write, stop=stop)
+
+    return asyncio.run(main())
+
+
 def run_until_interrupted(services: list[Service]) -> int:
     """Blocking entry point: Ctrl-C or SIGTERM stops every service."""
 

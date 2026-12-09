@@ -5,7 +5,9 @@ from __future__ import annotations
 import argparse
 import asyncio
 import json
+import signal
 import sys
+import threading
 from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any, TextIO
@@ -223,6 +225,10 @@ async def run(
         await agent.close()
 
 
+def _raise_interrupt(signum: int, frame: Any) -> None:
+    raise KeyboardInterrupt
+
+
 def main(
     argv: list[str] | None = None,
     *,
@@ -245,6 +251,10 @@ def main(
         console.note(f"mcp-chat : {exc}")
         return 2
     factory: Callable[[ChatSettings], Any] = agent_factory or ChatAgent
+    # With asyncio's own Ctrl-C handler, a first Ctrl-C typed at the prompt does nothing until
+    # Enter is pressed (input() blocks the event loop). This handler interrupts at once.
+    in_main_thread = threading.current_thread() is threading.main_thread()
+    previous = signal.signal(signal.SIGINT, _raise_interrupt) if in_main_thread else None
     try:
         return asyncio.run(
             run(settings, question, console, factory, trace=trace, trace_chars=trace_chars)
@@ -252,6 +262,9 @@ def main(
     except KeyboardInterrupt:
         console.note("\nInterrompu.")
         return 130
+    finally:
+        if previous is not None:
+            signal.signal(signal.SIGINT, previous)
 
 
 if __name__ == "__main__":

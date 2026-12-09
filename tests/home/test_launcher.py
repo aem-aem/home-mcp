@@ -106,3 +106,80 @@ def test_trace_flags_and_subset_are_forwarded():
 def test_bad_ports_are_refused_before_anything_starts(argv, capsys):
     assert main(argv) == 2
     assert "home-mcp:" in capsys.readouterr().err
+
+
+# --- foreground program (home-chat) ---------------------------------------------------------
+
+
+def alive(port: int) -> bool:
+    import socket
+
+    try:
+        socket.create_connection(("127.0.0.1", port), timeout=0.3).close()
+        return True
+    except OSError:
+        return False
+
+
+async def test_the_foreground_exit_code_is_returned_and_services_are_stopped():
+    from mcp_kit.launcher import run_with_foreground
+
+    lines: list[str] = []
+    a, b = service("alpha"), service("beta")
+    code = await asyncio.wait_for(
+        run_with_foreground(
+            [a, b], [sys.executable, "-c", "raise SystemExit(3)"], write=lines.append
+        ),
+        30,
+    )
+    assert code == 3
+    assert not alive(a.port) and not alive(b.port)
+    assert "[alpha] hello from alpha" in lines  # their output still goes to `write`
+
+
+async def test_services_run_in_their_own_session_so_ctrl_c_does_not_reach_them():
+    from mcp_kit.launcher import run_with_foreground
+
+    lines: list[str] = []
+    a = service(
+        "alpha", after="import os; print('own-group', os.getpgid(0) == os.getpid(), flush=True)"
+    )
+    await asyncio.wait_for(
+        run_with_foreground([a], [sys.executable, "-c", "pass"], write=lines.append), 30
+    )
+    assert "[alpha] own-group True" in lines
+
+
+async def test_a_service_dying_closes_the_foreground_program_and_the_others():
+    from mcp_kit.launcher import run_with_foreground
+
+    lines: list[str] = []
+    a = service("alpha")
+    b = service("beta", after="time.sleep(1); sys.exit(3)")
+    code = await asyncio.wait_for(
+        run_with_foreground(
+            [a, b], [sys.executable, "-c", "import time; time.sleep(60)"], write=lines.append
+        ),
+        30,
+    )
+    assert code == 1
+    assert any(line.endswith("fermeture de la conversation.") for line in lines)
+    assert not alive(a.port)
+
+
+async def test_a_service_that_never_starts_means_the_foreground_never_runs(tmp_path):
+    from mcp_kit.launcher import run_with_foreground
+
+    marker = tmp_path / "ran"
+    lines: list[str] = []
+    broken = Service("broken", (sys.executable, "-c", "raise SystemExit(2)"), free_port())
+    code = await asyncio.wait_for(
+        run_with_foreground(
+            [broken],
+            [sys.executable, "-c", f"open({str(marker)!r}, 'w').close()"],
+            write=lines.append,
+        ),
+        30,
+    )
+    assert code == 1 and not marker.exists()
+    assert "broken n'a pas démarré." in lines

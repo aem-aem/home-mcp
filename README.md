@@ -315,6 +315,26 @@ aussi. `--only salfeld` (ou `ariston`), `--salfeld-port` et `--ariston-port` aju
 Ils écoutent sur la boucle locale, sans jeton obligatoire ; pour les exposer sur le réseau, lancez
 `salfeld-mcp` et `ariston-mcp` vous-même avec `--host` et leur jeton (voir « Mode HTTP »).
 
+### Lancer l'agent en une commande
+
+```bash
+uv run home-chat                            # conversation avec les deux serveurs
+uv run home-chat "Comment va le chauffe-eau ?"   # une question, puis quitte
+uv run home-chat --trace --read-only        # les autres options vont à mcp-chat
+```
+
+`home-chat` démarre Salfeld et Ariston en arrière-plan, puis ouvre `mcp-chat` avec les deux
+`--mcp-url`, `prompts/maison.fr.md` et `--approval confirm-flag`. Quand vous quittez (`/quit`,
+Ctrl-D ou Ctrl-C), les serveurs sont arrêtés. Les messages des serveurs vont dans
+`~/.local/state/home-mcp/servers.log` (droits 0600, réécrit à chaque lancement) pour ne pas se
+mélanger à la conversation ; `--show-server-logs` les affiche aussi. Si un serveur ne démarre pas ou
+s'arrête pendant la conversation, la commande le dit et affiche les dernières lignes du fichier.
+
+Une option que vous donnez (`--approval`, `--system-prompt-file`, `--mcp-url`) remplace la valeur par
+défaut. Les serveurs démarrent dans leur propre session : un Ctrl-C ne touche que l'agent, puis
+`home-chat` arrête les serveurs. Les jetons `SALFELD_MCP_TOKEN` et `ARISTON_MCP_TOKEN`, s'ils sont
+définis, sont utilisés des deux côtés.
+
 ### Réglages
 
 Le paramètre l'emporte sur la variable, qui l'emporte sur le fichier `.env`.
