@@ -6,7 +6,7 @@ requires-python = ">=3.14,<3.15"
 dependencies = [
     "httpx>=0.29.0,<0.30",
     "mcp>=2.3.0,<3",
-    "pydantic>=2.14.4,<3",
+    "pydantic>=2.14.2,<3",
     "python-dotenv>=1.2.4,<2",
 ]
 
@@ -50,6 +50,11 @@ markers = [
     "ariston_live_write: WRITES to the real heater and restores it (needs ARISTON_LIVE=1 and ARISTON_LIVE_WRITE=1)",
     "live_block: briefly BLOCKS the child's phone (also needs SALFELD_LIVE_BLOCK=1)",
 ]
+
+[tool.uv]
+# pydantic pins its pydantic-core exactly, so this also fixes pydantic (2.14.2). 2.50.2 is the
+# version with a prebuilt Termux wheel (see termux.sh): any other one would be compiled.
+constraint-dependencies = ["pydantic-core==2.50.2"]
 
 [tool.ruff]
 line-length = 100
