@@ -162,7 +162,7 @@ def load_settings(
     if tz_name:
         try:
             tz: tzinfo = ZoneInfo(tz_name.strip())
-        except (ZoneInfoNotFoundError, ValueError):
+        except ZoneInfoNotFoundError, ValueError:
             raise ChatConfigError("--timezone n'est pas un fuseau horaire valide") from None
     else:
         tz = _local_tz()

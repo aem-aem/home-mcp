@@ -67,6 +67,13 @@ explicit = true  # only used by the packages that name it in tool.uv.sources
 pydantic-core = { index = "termux-user-repository", marker = "sys_platform == 'android'" }
 maturin = { index = "termux-user-repository", marker = "sys_platform == 'android'" }
 
+# mcp imports cryptography at import time, but PyPI has no Android wheel for it and compiling it
+# on Termux needs maturin built from source, which crashes there. On Android it is therefore left
+# out of the lock: Termux provides it (pkg install python-cryptography, used through a venv created
+# with --system-site-packages, see termux.sh). Everywhere else it is installed as usual.
+[tool.uv]
+override-dependencies = ["cryptography>=3.4.0; sys_platform != 'android'"]
+
 [tool.ruff]
 line-length = 100
 target-version = "py314"

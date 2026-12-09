@@ -1,6 +1,10 @@
 #pkg update
 
-pkg install git python3 rust libacl vim uv
+pkg install git python3 rust libacl vim uv python-cryptography
+
+# cryptography comes from Termux (not compiled): the venv must be able to see system packages.
+# An existing .venv made without this option must be deleted first: rm -rf .venv
+uv venv --python 3.14 --system-site-packages --allow-existing
 
 #export ANDROID_API_LEVEL=24        # NOT $(getprop) — Termux targets API 24
 

@@ -220,7 +220,7 @@ class PortalClient:
         if mfa.status_code == 200:
             try:
                 enabled = bool(mfa.json().get("enabled"))
-            except (ValueError, AttributeError):
+            except ValueError, AttributeError:
                 enabled = False
             if enabled:
                 raise MfaRequiredError()

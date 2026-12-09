@@ -71,7 +71,7 @@ class DeviceService:
         used_cache = not fresh and self._cached is not None and self._ttl > 0
         try:
             return self._pick(await self.list_raw(fresh=fresh), query, android_only)
-        except (DeviceNotFoundError, AmbiguousDeviceError):
+        except DeviceNotFoundError, AmbiguousDeviceError:
             if not used_cache:
                 raise
         return self._pick(await self.list_raw(fresh=True), query, android_only)

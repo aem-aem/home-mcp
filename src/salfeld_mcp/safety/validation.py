@@ -15,7 +15,7 @@ MAX_LIMIT = 500
 def parse_iso_date(value: str, name: str) -> date:
     try:
         return date.fromisoformat(value.strip())
-    except (ValueError, AttributeError):
+    except ValueError, AttributeError:
         raise ValidationError(
             f"{name} doit être une date ISO AAAA-MM-JJ (reçu : {value!r})"
         ) from None

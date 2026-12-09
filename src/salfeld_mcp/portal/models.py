@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Any, TypeVar
+from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field
 from pydantic import ValidationError as PydanticValidationError
@@ -93,9 +93,6 @@ class ExtensionInfo(_Model):
     ext_time: int = Field(alias="extTime")
 
 
-M = TypeVar("M", bound=_Model)
-
-
 def _first_field(exc: PydanticValidationError) -> str:
     errors = exc.errors()
     if not errors:
@@ -104,7 +101,7 @@ def _first_field(exc: PydanticValidationError) -> str:
     return ".".join(str(part) for part in loc) or "?"
 
 
-def parse_model(model: type[M], data: Any, endpoint: str) -> M:
+def parse_model[M: _Model](model: type[M], data: Any, endpoint: str) -> M:
     """Validate one object. Raises UnexpectedResponseError naming endpoint and field."""
     if not isinstance(data, dict):
         raise UnexpectedResponseError(endpoint, "objet JSON")
@@ -114,7 +111,7 @@ def parse_model(model: type[M], data: Any, endpoint: str) -> M:
         raise UnexpectedResponseError(endpoint, _first_field(exc)) from exc
 
 
-def parse_list(model: type[M], data: Any, endpoint: str) -> list[M]:
+def parse_list[M: _Model](model: type[M], data: Any, endpoint: str) -> list[M]:
     """Validate a JSON array. `null` is treated as an empty list, like the web client does."""
     if data is None:
         return []
