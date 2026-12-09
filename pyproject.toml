@@ -10,6 +10,7 @@ dependencies = [
     # Declared here (pydantic pins it exactly anyway) because tool.uv.sources below only applies
     # to direct dependencies.
     "pydantic-core==2.50.2",
+    "maturin==1.16.0",
     "python-dotenv>=1.2.4,<2",
 ]
 
@@ -64,10 +65,11 @@ explicit = true  # only used by the packages that name it in tool.uv.sources
 
 [tool.uv.sources]
 pydantic-core = { index = "termux-user-repository", marker = "sys_platform == 'android'" }
+maturin = { index = "termux-user-repository", marker = "sys_platform == 'android'" }
 
 [tool.ruff]
 line-length = 100
-target-version = "py311"
+target-version = "py314"
 src = ["src", "tests"]
 
 [tool.ruff.lint]
