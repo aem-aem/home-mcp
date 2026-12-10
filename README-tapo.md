@@ -55,6 +55,12 @@ Dans `.env` (ne jamais les coller dans une conversation) :
 | `TAPO_MCP_TRANSPORT`, `_HOST`, `_PORT`, `_TOKEN`, `_ALLOWED_HOSTS` | Mode HTTP. |
 | `TAPO_LOG_LEVEL`, `TAPO_ENV_FILE`, `TAPO_BASE_URL` | Niveau de journal ; chemin du `.env` ; adresse d'entrée du nuage. |
 
+> **Désactivé pour l'instant** : le nuage TP-Link voit la prise hors ligne alors que l'application la pilote
+> (constat du 10/12/2026 : `status = 0` et erreur -20571 sur `get_device_info`, firmware 1.3.7, compte et région corrects). Le serveur n'est plus déclaré dans `pyproject.toml`
+> (groupe `mcp_kit.servers`) : `home-mcp` et `home-chat` ne le découvrent plus. `uv run tapo-mcp`
+> fonctionne toujours. Pour le réactiver, décommentez `tapo_mcp = …` dans `[project.entry-points."mcp_kit.servers"]`
+> puis lancez `uv sync`.
+
 ## Lancement
 
 ```bash

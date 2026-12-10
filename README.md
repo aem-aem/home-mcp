@@ -13,7 +13,7 @@ Serveur MCP **non officiel** qui permet à un assistant IA de consulter et de g�
 
 > Le même dépôt contient deux autres serveurs MCP : un chauffe-eau Ariston Velis
 > ([`README-ariston.md`](README-ariston.md)) et une prise connectée TP-Link Tapo P100
-> ([`README-tapo.md`](README-tapo.md)).
+> ([`README-tapo.md`](README-tapo.md)), **désactivée pour l'instant** (non découverte par `home-mcp` / `home-chat`).
 
 ## Ce qu'il fait
 

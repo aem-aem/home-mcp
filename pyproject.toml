@@ -29,7 +29,9 @@ mcp-chat = "mcp_chat.cli:main"
 [project.entry-points."mcp_kit.servers"]
 salfeld_mcp = "salfeld_mcp.server:main"
 ariston_mcp = "ariston_mcp.server:main"
-tapo_mcp = "tapo_mcp.server:main"
+# tapo_mcp: désactivé (prise injoignable par le nuage, travail en pause). Pour le réactiver,
+# décommentez la ligne suivante puis lancez `uv sync` ; `tapo-mcp` reste lançable à la main.
+# tapo_mcp = "tapo_mcp.server:main"
 
 
 [tool.uv.build-backend]
