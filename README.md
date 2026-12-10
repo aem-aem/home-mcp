@@ -11,8 +11,9 @@ Serveur MCP **non officiel** qui permet à un assistant IA de consulter et de g�
 > Il pilote un contrôle parental : une erreur peut bloquer l'appareil d'un enfant ou lever une
 > protection. Les modifications demandent une confirmation explicite (voir « Sécurité »).
 
-> Le même dépôt contient un second serveur MCP pour un chauffe-eau Ariston Velis : voir
-> [`README-ariston.md`](README-ariston.md).
+> Le même dépôt contient deux autres serveurs MCP : un chauffe-eau Ariston Velis
+> ([`README-ariston.md`](README-ariston.md)) et une prise connectée TP-Link Tapo P100
+> ([`README-tapo.md`](README-tapo.md)).
 
 ## Ce qu'il fait
 
@@ -276,11 +277,11 @@ Puis, dans un second terminal :
 uv run mcp-chat \
   --mcp-url http://127.0.0.1:8000/mcp --mcp-token-env SALFELD_MCP_TOKEN \
   --base-url https://votre-llm.example/v1 --model nom-du-modele \
-  --system-prompt-file prompts/salfeld.fr.md --approval confirm-flag
+  --system-prompt-file src/salfeld_mcp/prompt.fr.md --approval confirm-flag
 ```
 
 Sans argument, `mcp-chat` ouvre une conversation ; avec une question (`mcp-chat "…"`), il répond une
-fois et quitte. En conversation : `/prompt` (affiche le prompt), `/prompt <fichier>` (en charge un
+fois et quitte. À l'invite, la flèche ↑ rappelle les messages précédents de la session (↓ pour redescendre, ←/→ pour corriger la ligne). En conversation : `/prompt` (affiche le prompt), `/prompt <fichier>` (en charge un
 autre, la conversation repart de zéro), `/tools`, `/reset`, `/help`, `/quit`.
 
 ### Plusieurs serveurs MCP à la fois
@@ -291,47 +292,124 @@ autre, la conversation repart de zéro), `/tools`, `/reset`, `/help`, `/quit`.
 
 ```bash
 uv run mcp-chat \
-  --mcp-url http://127.0.0.1:8000/mcp,SALFELD_MCP_TOKEN \
-  --mcp-url http://127.0.0.1:8001/mcp,ARISTON_MCP_TOKEN \
-  --system-prompt-file prompts/maison.fr.md --approval confirm-flag
+  --mcp-url http://127.0.0.1:8121/mcp,SALFELD_MCP_TOKEN \
+  --mcp-url http://127.0.0.1:8201/mcp,ARISTON_MCP_TOKEN \
+  --approval confirm-flag
 ```
 
-Deux serveurs ne doivent pas proposer le même nom d'outil (l'agent s'arrête en le disant) ; la
-politique d'approbation, `--read-only` et les traces s'appliquent aux outils de tous les serveurs.
-`prompts/maison.fr.md` réunit les règles des prompts Salfeld et Ariston.
+Les serveurs sont **découverts et nommés au lancement** : `mcp-chat` ne connaît aucun serveur à l'avance.
+Un outil garde son nom, sauf si deux serveurs proposent le même : ces outils-là deviennent
+`<nom du serveur>_<outil>` (par exemple `ariston_mcp_get_status` et `tapo_mcp_get_status`). Pour cela, les
+deux serveurs doivent avoir un nom : `NOM=URL` (ou `NOM=COMMANDE`) nomme un serveur, sinon l'agent s'arrête
+en le demandant. Deux serveurs ne peuvent pas porter le même nom. La politique d'approbation, `--read-only`
+et les traces s'appliquent aux outils de tous les serveurs.
 
-### Démarrer les deux serveurs en une commande
+Dans un prompt, un outil s'écrit `{{tool:get_status}}` (ou `{{tool:NOM:get_status}}` pour un serveur précis) :
+la marque est remplacée par le nom que l'outil porte vraiment dans la conversation.
+
+### Démarrer les serveurs en une commande
 
 ```bash
-uv run home-mcp            # Salfeld sur 127.0.0.1:8000, Ariston sur 127.0.0.1:8001
-uv run home-mcp --trace    # avec la trace des appels de chaque serveur
+uv run home-mcp            # tous les serveurs installés, chacun sur son port
+uv run home-mcp --list     # les serveurs découverts et leur adresse, sans rien lancer
+uv run home-mcp --only salfeld_mcp --trace    # un seul serveur, avec la trace de ses appels
 ```
 
+`home-mcp` ne connaît aucun serveur à l'avance : il **découvre** ceux qui sont installés (voir
+« Ajouter un serveur MCP ») et chacun s'appelle comme son **paquet Python** (`salfeld_mcp`, `ariston_mcp`,
+`tapo_mcp`). C'est `mcp_kit` qui **attribue les ports** : un port stable par nom, calculé dans la plage
+8100–8999, et un autre libre si celui-là est déjà pris. `home-mcp` affiche à la fin la commande
+`mcp-chat --mcp-url NOM=URL …` correspondante.
+
 Chaque serveur reste un processus à part (ses identifiants, sa session, son audit) ; leurs lignes sont
-préfixées de `[salfeld]` ou `[ariston]`. `Ctrl-C` les arrête tous, et si l'un s'arrête, les autres
-aussi. `--only salfeld` (ou `ariston`), `--salfeld-port` et `--ariston-port` ajustent le lancement.
+préfixées de leur nom. `Ctrl-C` les arrête tous, et si l'un s'arrête, les autres aussi.
 Ils écoutent sur la boucle locale, sans jeton obligatoire ; pour les exposer sur le réseau, lancez
-`salfeld-mcp` et `ariston-mcp` vous-même avec `--host` et leur jeton (voir « Mode HTTP »).
+chaque serveur vous-même avec `--host`, `--port` et son jeton (voir « Mode HTTP »).
 
 ### Lancer l'agent en une commande
 
 ```bash
-uv run home-chat                            # conversation avec les deux serveurs
-uv run home-chat "Comment va le chauffe-eau ?"   # une question, puis quitte
+uv run home-chat                            # propose les serveurs, puis ouvre la conversation
+uv run home-chat --servers '*'              # tous les serveurs, sans poser la question
+uv run home-chat --servers 2 "Comment va le chauffe-eau ?"   # une question, puis quitte
 uv run home-chat --trace --read-only        # les autres options vont à mcp-chat
 ```
 
-`home-chat` démarre Salfeld et Ariston en arrière-plan, puis ouvre `mcp-chat` avec les deux
-`--mcp-url`, `prompts/maison.fr.md` et `--approval confirm-flag`. Quand vous quittez (`/quit`,
-Ctrl-D ou Ctrl-C), les serveurs sont arrêtés. Les messages des serveurs vont dans
-`~/.local/state/home-mcp/servers.log` (droits 0600, réécrit à chaque lancement) pour ne pas se
-mélanger à la conversation ; `--show-server-logs` les affiche aussi. Si un serveur ne démarre pas ou
-s'arrête pendant la conversation, la commande le dit et affiche les dernières lignes du fichier.
+Dans un terminal, `home-chat` demande d'abord **quels serveurs lancer** (chacun coûte ≈ 1 s de démarrage et
+≈ 90 Mo). La liste est celle des serveurs découverts, par ordre alphabétique, avec leur titre :
 
-Une option que vous donnez (`--approval`, `--system-prompt-file`, `--mcp-url`) remplace la valeur par
-défaut. Les serveurs démarrent dans leur propre session : un Ctrl-C ne touche que l'agent, puis
-`home-chat` arrête les serveurs. Les jetons `SALFELD_MCP_TOKEN` et `ARISTON_MCP_TOKEN`, s'ils sont
-définis, sont utilisés des deux côtés.
+```
+Serveurs MCP disponibles :
+  1. ariston_mcp  Chauffe-eau : Ariston Velis
+  2. salfeld_mcp  Enfant : Salfeld Child Control
+  3. tapo_mcp     Prise connectée : TP-Link Tapo
+Numéro du serveur à lancer (plusieurs : 1 3), * pour tous :
+```
+
+On tape un numéro, plusieurs (`1 3` ou `1,3`) ou `*` pour tous ; un nom de paquet marche aussi
+(`tapo_mcp`). Une réponse incomprise est redemandée. `--servers CHOIX` répond d'avance (même syntaxe) ;
+sans terminal (script, redirection) tous les serveurs sont lancés sans rien demander. Le prompt système
+est **assemblé au lancement** à partir du prompt que chaque serveur choisi fournit : il ne parle que des
+serveurs lancés (fichier généré dans `~/.local/state/home-mcp/prompt.md`, droits 0600).
+
+`home-chat` ouvre `mcp-chat` avec les serveurs choisis, que **l'agent lance lui-même** et auquel
+il parle sur l'entrée et la sortie standard (**stdio**) : pas de port, pas d'adresse, pas de jeton, rien à
+attendre ni à arrêter. Il ajoute le prompt assemblé et `--approval confirm-flag`. Quand vous quittez
+(`/quit`, Ctrl-D ou Ctrl-C), les serveurs s'arrêtent avec l'agent. Ce que les serveurs écrivent va dans
+`~/.local/state/home-mcp/servers.log` (droits 0600, réécrit à chaque lancement) pour ne pas se mélanger à la
+conversation ; `--show-server-logs` l'affiche dans le terminal. Si un serveur ne démarre pas (un réglage
+manquant dans `.env`, par exemple), la commande le dit et affiche les dernières lignes du fichier.
+
+Une option que vous donnez (`--approval`, `--system-prompt-file`, `--mcp-url`, `--mcp-command`) remplace la
+valeur par défaut (et, pour `--mcp-url` et `--mcp-command`, supprime le menu). Les serveurs reçoivent
+l'environnement de l'agent et lisent leur `.env` dans le dossier courant. Pour les servir en HTTP (autre
+machine, plusieurs clients), utilisez `home-mcp` plus `mcp-chat --mcp-url`, décrits plus haut.
+
+### Ajouter un serveur MCP
+
+`home_mcp`, `mcp_chat` et `mcp_kit` ne contiennent aucun nom de serveur, aucun prompt de serveur et aucune
+table de ports : un test le vérifie. Un paquet Python devient un serveur de la maison en déclarant un
+*entry point* dans son `pyproject.toml` :
+
+```toml
+[project.entry-points."mcp_kit.servers"]
+mon_paquet_mcp = "mon_paquet_mcp.server:main"
+```
+
+- **Nom** : le paquet de premier niveau de la valeur (`mon_paquet_mcp`), pas le nom de l'entry point.
+- **Lancement** : `python -m mon_paquet_mcp.server` ; le serveur doit accepter `--transport` et, en HTTP,
+  `--host` et `--port` (comme ceux de ce dépôt, via `mcp_kit`).
+- **Description** : la première ligne de la docstring du paquet.
+- **Prompt** : un fichier `prompt.fr.md` dans le paquet (`prompt.<langue>.md`). Première ligne `# Titre`
+  (affiché dans le menu), puis une introduction, puis des sections `## …`. Les outils s'y écrivent
+  `{{tool:nom_de_l_outil}}` ; sans prompt, le serveur est lancé quand même et l'agent est prévenu.
+
+Les entry points sont enregistrés à l'installation : après avoir ajouté ou mis à jour un serveur,
+relancez `uv sync`.
+
+**Sous Termux.** `termux.sh` installe avec `uv sync --compile-bytecode` (le code est compilé une fois pour
+toutes, et non au premier lancement) ; lancez ensuite `.venv/bin/home-chat` ou `uv run --no-sync home-chat`
+pour éviter la vérification du projet que fait `uv run`.
+
+**Plus rapide qu'en HTTP ?** Mesuré ici sur les trois serveurs : le démarrage est le même (≈ 2,6 s jusqu'à
+« Connecté », qui est surtout le temps de démarrage de Python), l'arrêt est un peu plus lent (≈ 1 s contre
+≈ 0,9 s), et un appel qui ne sort pas de la machine coûte ≈ 2,7 ms en stdio contre ≈ 5,2 ms en HTTP.
+L'écart est invisible à côté d'un appel au portail (0,1 à 3 s) ou au LLM : le gain est la simplicité, pas la
+vitesse.
+
+### Serveurs lancés par l'agent (`--mcp-command`)
+
+`mcp-chat` sait aussi lancer ses serveurs lui-même, sans `home-chat` :
+
+```bash
+uv run mcp-chat --mcp-command salfeld-mcp --mcp-command "tapo_mcp=tapo-mcp --trace" \
+  --mcp-log /tmp/serveurs.log
+```
+
+`--mcp-command` se répète ; `NOM=COMMANDE` nomme le serveur (comme `NOM=URL`), nom qui sert à préfixer ses outils en cas de conflit ; les guillemets
+protègent les chemins avec espaces. `--mcp-log` reçoit ce que les serveurs écrivent (par défaut le terminal,
+sur stderr). Les serveurs démarrent tous en même temps. Donnée sur la ligne de commande, une commande
+remplace l'`MCP_URL` de l'environnement ; avec `--mcp-url` en plus, les deux sortes de serveurs sont gardées.
 
 ### Réglages
 
@@ -347,7 +425,7 @@ Le paramètre l'emporte sur la variable, qui l'emporte sur le fichier `.env`.
 | Prompt système | `--system-prompt-file` | `AGENT_PROMPT_FILE` | prompt générique du paquet |
 | Approbation | `--approval` | `AGENT_APPROVAL` | `writes` |
 | Température | `--temperature` | `LLM_TEMPERATURE` | `0.2` |
-| Réponse maximale | `--max-tokens` | `LLM_MAX_TOKENS` | `1000` |
+| Réponse maximale (en tokens) | `--max-tokens` | `LLM_MAX_TOKENS` | `4000` |
 | Fuseau des dates du prompt | `--timezone` | `AGENT_TIMEZONE` | fuseau local |
 | Outils en lecture seule | `--read-only` | — | non |
 | Journaux détaillés | `--verbose`, `-v` | — | non |
@@ -390,8 +468,8 @@ qui raisonnent n'est pas affichée.
 
 Le prompt est un simple fichier texte. Pour un autre serveur MCP, écrivez un autre fichier et passez-le
 avec `--system-prompt-file`. Ces marques y sont remplacées au démarrage : `{{date}}`, `{{time}}`,
-`{{weekday}}`, `{{timezone}}`. Deux prompts sont fournis : celui du paquet (générique, dans
-`src/mcp_chat/prompts/default.md`) et `prompts/salfeld.fr.md` pour le serveur de ce dépôt.
+`{{weekday}}`, `{{timezone}}`. Le prompt du paquet est générique (`src/mcp_chat/prompts/default.md`) ; chaque serveur de
+ce dépôt fournit le sien dans son paquet (`src/<paquet>/prompt.fr.md`), assemblé par `home-chat`.
 
 ### Approbation humaine
 

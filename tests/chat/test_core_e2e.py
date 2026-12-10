@@ -9,7 +9,7 @@ import pytest
 from mcp_chat.config import ChatSettings
 from mcp_chat.core import ChatAgent, ChatError
 
-from .support import TOKEN, RunningDemo, ScriptedModel, call, free_port, say
+from .support import TOKEN, RunningDemo, ScriptedModel, call, cut_off, free_port, say
 
 PARIS = ZoneInfo("Europe/Paris")
 NOW = datetime(2026, 11, 28, 18, 30, tzinfo=PARIS)
@@ -264,3 +264,33 @@ async def test_asking_before_start_is_an_error():
     agent = ChatAgent(make_settings("http://127.0.0.1:1/mcp"), model=ScriptedModel([]))
     with pytest.raises(ChatError, match="pas démarré"):
         await agent.ask("hello")
+
+
+# --- a reply cut short by the maximum length ------------------------------------------------------
+
+
+async def test_a_reply_cut_off_by_max_tokens_says_what_to_change():
+    async with RunningDemo() as demo:
+        agent, _ = agent_for(
+            demo,
+            [call("read_thing", name="abc"), cut_off("Voici le détail des limi")],
+            max_tokens=1500,
+        )
+        async with agent:
+            with pytest.raises(ChatError) as exc:
+                await agent.ask("résume")
+    message = str(exc.value)
+    assert "1500 tokens" in message and "--max-tokens 3000" in message
+    assert "LLM_MAX_TOKENS=3000" in message
+    assert "Échec de l'appel" not in message  # not the generic message
+    assert demo.calls == [("read_thing", "abc")]  # the tool part had worked
+
+
+async def test_the_conversation_goes_on_after_a_cut_off_reply():
+    async with RunningDemo() as demo:
+        agent, _ = agent_for(demo, [cut_off("Voici le déta"), say("Réponse courte.")])
+        async with agent:
+            with pytest.raises(ChatError):
+                await agent.ask("résume tout")
+            turn = await agent.ask("en une phrase")
+    assert turn.text == "Réponse courte."

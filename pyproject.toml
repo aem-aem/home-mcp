@@ -19,14 +19,23 @@ dependencies = [
 [project.scripts]
 salfeld-mcp = "salfeld_mcp.server:main"
 ariston-mcp = "ariston_mcp.server:main"
+tapo-mcp = "tapo_mcp.server:main"
 home-mcp = "home_mcp.cli:entry"
 home-chat = "home_mcp.chat:entry"
 mcp-chat = "mcp_chat.cli:main"
 
+# The MCP servers of this repository, as `mcp_kit.discovery` finds them: the name of the server is
+# the name of its package. Another package can declare itself the same way.
+[project.entry-points."mcp_kit.servers"]
+salfeld_mcp = "salfeld_mcp.server:main"
+ariston_mcp = "ariston_mcp.server:main"
+tapo_mcp = "tapo_mcp.server:main"
+
+
 [tool.uv.build-backend]
-# Independent packages live here: the Salfeld and Ariston MCP servers, the generic mcp-chat
+# Independent packages live here: the Salfeld, Ariston and Tapo MCP servers, the generic mcp-chat
 # agent, the building blocks shared by the MCP servers (mcp_kit), and home-mcp (starts both).
-module-name = ["salfeld_mcp", "ariston_mcp", "mcp_chat", "mcp_kit", "home_mcp"]
+module-name = ["salfeld_mcp", "ariston_mcp", "tapo_mcp", "mcp_chat", "mcp_kit", "home_mcp"]
 
 [build-system]
 requires = ["uv_build>=0.13.10,<0.14.0"]
@@ -44,12 +53,14 @@ dev = [
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
-testpaths = ["tests/unit", "tests/ariston", "tests/home", "tests/chat", "tests/live", "tests/live_ariston"]
+testpaths = ["tests/unit", "tests/kit", "tests/ariston", "tests/tapo", "tests/home", "tests/chat", "tests/live", "tests/live_ariston", "tests/live_tapo"]
 markers = [
     "live: talks to the real portal, read-only (needs SALFELD_LIVE=1)",
     "live_write: WRITES to the real portal and restores it (needs SALFELD_LIVE=1 and SALFELD_LIVE_WRITE=1)",
     "ariston_live: talks to the real Ariston portal, read-only (needs ARISTON_LIVE=1)",
     "ariston_live_write: WRITES to the real heater and restores it (needs ARISTON_LIVE=1 and ARISTON_LIVE_WRITE=1)",
+    "tapo_live: talks to the real TP-Link cloud, read-only (needs TAPO_LIVE=1)",
+    "tapo_live_write: WRITES to the real plug and restores it (needs TAPO_LIVE=1 and TAPO_LIVE_WRITE=1)",
     "live_block: briefly BLOCKS the child's phone (also needs SALFELD_LIVE_BLOCK=1)",
 ]
 

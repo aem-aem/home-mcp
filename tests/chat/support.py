@@ -74,6 +74,25 @@ def build_other_server(calls: list[tuple]) -> MCPServer:
     return server
 
 
+def build_overlap_server(calls: list[tuple]) -> MCPServer:
+    """A server with one tool named like a tool of the demo server, and one tool of its own."""
+    server = MCPServer("overlap")
+
+    @server.tool(annotations=ToolAnnotations(read_only_hint=True))
+    async def read_thing(name: str) -> str:
+        """Same name as on the demo server."""
+        calls.append(("read_thing", name))
+        return f"overlap value of {name}"
+
+    @server.tool(annotations=ToolAnnotations(read_only_hint=True))
+    async def read_extra(name: str) -> str:
+        """A tool that only this server has."""
+        calls.append(("read_extra", name))
+        return f"extra value of {name}"
+
+    return server
+
+
 class BearerGate:
     """Minimal ASGI check used by the demo server (the package under test has none)."""
 
@@ -120,6 +139,11 @@ def say(text: str) -> tuple:
     return ("text", text)
 
 
+def cut_off(text: str) -> tuple:
+    """A reply the model had to stop because it reached its maximum length (max_tokens)."""
+    return ("text", text, "max_tokens")
+
+
 def call(tool_name: str, /, **arguments) -> tuple:
     return ("tool", tool_name, arguments)
 
@@ -155,7 +179,7 @@ class ScriptedModel(Model):
             yield {"contentBlockStart": {"start": {}, "contentBlockIndex": 0}}
             yield {"contentBlockDelta": {"delta": {"text": step[1]}, "contentBlockIndex": 0}}
             yield {"contentBlockStop": {"contentBlockIndex": 0}}
-            stop = "end_turn"
+            stop = step[2] if len(step) > 2 else "end_turn"
         else:
             _, name, arguments = step
             tool_id = f"call-{len(self.seen)}"

@@ -32,6 +32,7 @@ def test_everything_from_the_environment(tmp_path):
         DEFAULT_MAX_TOKENS,
     )
     assert s.read_only is False and s.prompt_file is None and s.mcp_token is None
+    assert DEFAULT_MAX_TOKENS == 4000  # room for a reply that sums up two devices
 
 
 def test_command_line_beats_environment_which_beats_the_env_file(tmp_path):

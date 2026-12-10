@@ -1,4 +1,4 @@
-"""The Salfeld prompt lives outside the generic package; check it is sound and usable."""
+"""The Salfeld prompt ships inside the package; check it is sound and usable."""
 
 from datetime import datetime
 from pathlib import Path
@@ -6,7 +6,7 @@ from zoneinfo import ZoneInfo
 
 from mcp_chat.prompt import read_prompt, render_prompt
 
-PROMPT = Path(__file__).parents[2] / "prompts" / "salfeld.fr.md"
+PROMPT = Path(__file__).parents[2] / "src" / "salfeld_mcp" / "prompt.fr.md"
 NOW = datetime(2026, 11, 28, 18, 30, tzinfo=ZoneInfo("Europe/Paris"))
 
 

@@ -50,9 +50,26 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument(
         "--mcp-url",
         action="append",
-        help="URL d'un serveur MCP, ex. http://127.0.0.1:8000/mcp (MCP_URL). Répétez l'option "
+        help="URL d'un serveur MCP, ex. http://HOTE:PORT/mcp (MCP_URL). Répétez l'option "
         'pour plusieurs serveurs ; "URL,VARIABLE" donne à ce serveur son propre jeton, lu dans '
-        "VARIABLE (sinon --mcp-token-env). Dans MCP_URL, séparez les serveurs par des espaces",
+        'VARIABLE (sinon --mcp-token-env) ; "NOM=URL" nomme le serveur : si deux serveurs ont un '
+        'outil de même nom, ces outils deviennent "NOM_outil". Dans MCP_URL, séparez les serveurs '
+        "par des espaces",
+    )
+    p.add_argument(
+        "--mcp-command",
+        action="append",
+        metavar="COMMANDE",
+        help="commande d'un serveur MCP que l'agent lance lui-même et auquel il parle sur son "
+        'entrée et sa sortie standard (stdio), ex. "mon-serveur-mcp --option" ; répétable. '
+        "\"NOM=COMMANDE\" nomme le serveur (comme NOM=URL). Il s'arrête avec l'agent. Le "
+        "serveur reçoit l'environnement de l'agent",
+    )
+    p.add_argument(
+        "--mcp-log",
+        metavar="FICHIER",
+        help="fichier qui reçoit ce que les serveurs lancés par --mcp-command écrivent "
+        '(défaut ou "-" : ce terminal, sur stderr)',
     )
     p.add_argument(
         "--mcp-token-env",
@@ -115,6 +132,8 @@ class Console:
     read: Callable[[str], str]
     out: TextIO
     err: TextIO
+    # Called after an approval answer is read: keeps "o" / "n" out of the Up-arrow history.
+    forget_last_answer: Callable[[], None] = lambda: None
 
     def say(self, text: str = "") -> None:
         print(text, file=self.out, flush=True)
@@ -126,7 +145,9 @@ class Console:
         arguments = json.dumps(approval.arguments, ensure_ascii=False, indent=2)
         self.note(f"\n⚠  Action demandée : {approval.tool}\n{arguments}")
         try:
-            return is_yes(self.read("Autoriser ? [o/N] "))
+            answer = self.read("Autoriser ? [o/N] ")
+            self.forget_last_answer()
+            return is_yes(answer)
         except EOFError:
             self.note("(pas de réponse : refusé)")
             return False
@@ -195,7 +216,7 @@ async def run(
         console.note(str(exc))
         return 2
     try:
-        urls = ", ".join(m.url for m in settings.servers)
+        urls = ", ".join(m.label for m in settings.servers)
         console.note(f"Connecté à {urls} : {len(agent.tool_names)} outils.")
         if question:
             try:
@@ -225,6 +246,26 @@ async def run(
         await agent.close()
 
 
+def enable_line_editing() -> Callable[[], None] | None:
+    """Arrow keys at the prompt: Up recalls the previous messages, Left/Right edit the line.
+
+    `input()` does this by itself once the `readline` module is loaded. Returns a function that
+    removes the last history entry (used for approval answers), or None when readline is not
+    available on this Python (then the prompt simply has no history).
+    """
+    try:
+        import readline
+    except ImportError:
+        return None
+
+    def forget_last() -> None:
+        length = readline.get_current_history_length()
+        if length:
+            readline.remove_history_item(length - 1)
+
+    return forget_last
+
+
 def _raise_interrupt(signum: int, frame: Any) -> None:
     raise KeyboardInterrupt
 
@@ -235,7 +276,11 @@ def main(
     console: Console | None = None,
     agent_factory: Callable[[ChatSettings], ChatAgent] | None = None,
 ) -> int:
-    console = console or Console(read=input, out=sys.stdout, err=sys.stderr)
+    if console is None:
+        forget = enable_line_editing()
+        console = Console(read=input, out=sys.stdout, err=sys.stderr)
+        if forget is not None:
+            console.forget_last_answer = forget
     args = vars(build_parser().parse_args(argv))
     question = args.pop("question")
     env_file = args.pop("env_file")

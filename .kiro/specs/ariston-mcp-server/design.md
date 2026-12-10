@@ -44,9 +44,8 @@ src/
     ├── client.py            # AristonClient : connexion, session, 401, 429, espacement, trace
     ├── service.py           # get_status(), plan_manual_mode(), apply, relecture
     ├── tools.py             # get_status, set_manual_mode
-    └── server.py            # MCPServer, arguments (--transport, --trace…), main()
-prompts/
-└── ariston.fr.md            # prompt système pour mcp-chat
+    ├── server.py            # MCPServer, arguments (--transport, --trace…), main()
+    └── prompt.fr.md         # prompt système pour mcp-chat (livré avec le paquet)
 ```
 
 ## 4. Composants
@@ -77,6 +76,10 @@ Le plan réutilise la garde d'écriture du serveur Salfeld (aperçu, application
 
 ### 4.4 Sécurité et exposition
 Identique au serveur Salfeld : stdio par défaut ; HTTP sur `127.0.0.1` ; jeton obligatoire hors boucle locale ; comparaison en temps constant ; aucun secret dans les journaux ; `--trace` ; `ARISTON_READ_ONLY`.
+
+## 4.5 Serveurs découverts à l'exécution
+
+`mcp_kit.discovery` lit le groupe d'entry points `mcp_kit.servers` : chaque entrée donne un module (`salfeld_mcp.server:main`), le **nom** du serveur est son paquet de premier niveau, sa commande `python -m <module>`, sa description la première ligne de la docstring du paquet, son prompt le fichier `prompt.<langue>.md` du paquet. `mcp_kit.ports.allocate_ports(noms)` attribue `8100 + crc32(nom) % 900` (port stable), saute les ports occupés (test de liaison) et lève `NoFreePortError` s'il n'y en a plus. `home_mcp` (`home-mcp`, `home-chat`, `build_prompt`) ne fait qu'orchestrer ce qui est découvert ; `mcp_chat` résout les conflits de noms d'outils à la connexion (`<serveur>_<outil>` seulement en cas de doublon) et remplace `{{tool:nom}}` / `{{tool:serveur:nom}}` dans les prompts. Rejeté : table `SERVERS`/`PREFIXES` dans `home_mcp`, options `--<serveur>-port`, `prompts/maison.fr.md` figé.
 
 ## 5. Risques
 

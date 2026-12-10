@@ -279,3 +279,54 @@ def test_ctrl_c_is_not_left_to_asyncios_deferred_handler(monkeypatch):
     with pytest.raises(KeyboardInterrupt):
         seen["handler"](signal.SIGINT, None)
     assert signal.getsignal(signal.SIGINT) is original  # restored afterwards
+
+
+# --- Up arrow / line editing ------------------------------------------------------------------
+
+
+def test_line_editing_loads_readline_so_input_gets_a_history():
+    forget = cli.enable_line_editing()
+    import sys
+
+    assert forget is not None and "readline" in sys.modules
+
+
+def test_line_editing_is_optional(monkeypatch):
+    import builtins
+
+    real_import = builtins.__import__
+
+    def refuse_readline(name, *args, **kwargs):
+        if name == "readline":
+            raise ImportError("no readline here")
+        return real_import(name, *args, **kwargs)
+
+    monkeypatch.setattr(builtins, "__import__", refuse_readline)
+    assert cli.enable_line_editing() is None  # no history, but nothing breaks
+
+
+def test_forget_last_removes_only_the_last_history_entry():
+    import readline
+
+    forget = cli.enable_line_editing()
+    readline.clear_history()
+    readline.add_history("quels sont les limites ?")
+    readline.add_history("o")
+    forget()
+    assert readline.get_current_history_length() == 1
+    assert readline.get_history_item(1) == "quels sont les limites ?"
+    forget()
+    forget()  # nothing left: no error
+    assert readline.get_current_history_length() == 0
+
+
+def test_an_approval_answer_is_kept_out_of_the_history():
+    from mcp_chat.core import PendingApproval
+
+    term = Terminal("o")
+    console = term.console
+    forgotten = []
+    console.forget_last_answer = lambda: forgotten.append(True)
+    approval = PendingApproval(id="1", tool="write_thing", arguments={"value": 3})
+    assert console.confirm(approval) is True
+    assert forgotten == [True]

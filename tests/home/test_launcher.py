@@ -1,10 +1,11 @@
 import asyncio
 import sys
 
-import pytest
-
-from home_mcp.cli import SERVERS, build_parser, build_services, main
+from home_mcp.cli import build_services, main
+from mcp_kit.discovery import discover
 from mcp_kit.launcher import Service, run_services
+from mcp_kit.ports import allocate_ports
+from tests.server_packages import FakeServer
 
 LISTEN = (
     "import socket, sys, time\n"
@@ -74,38 +75,72 @@ async def test_a_server_that_is_too_slow_times_out():
 # --- the home-mcp command ---------------------------------------------------------------------
 
 
-def test_default_services_are_both_servers_on_loopback_http():
-    ports = {"salfeld": 8000, "ariston": 8001}
-    services = build_services(list(SERVERS), ports, [])
-    assert [s.name for s in services] == ["salfeld", "ariston"]
-    for s, name in zip(services, ("salfeld-mcp", "ariston-mcp"), strict=True):
-        assert s.command[0].endswith(name)
-        assert s.command[1:4] == ("--transport", "streamable-http", "--port")
-        assert s.command[4] == str(s.port)
-        assert "--host" not in s.command  # loopback by default: no token needed
-    assert [s.port for s in services] == [8000, 8001]
-
-
-def test_trace_flags_and_subset_are_forwarded():
-    args = build_parser().parse_args(
-        ["--only", "ariston", "--trace-bodies", "--ariston-port", "9001"]
+def fake_servers(install):
+    install(
+        FakeServer("alpha_mcp", doc="Alpha."),
+        FakeServer("beta_mcp", doc="Beta."),
+        FakeServer("gamma_mcp", doc="Gamma."),
     )
-    assert args.only == ["ariston"] and args.trace_bodies and args.ariston_port == 9001
-    [s] = build_services(["ariston"], {"salfeld": 8000, "ariston": 9001}, ["--trace-bodies"])
-    assert s.command[-1] == "--trace-bodies" and s.port == 9001
 
 
-@pytest.mark.parametrize(
-    "argv",
-    [
-        ["--salfeld-port", "0"],
-        ["--ariston-port", "70000"],
-        ["--salfeld-port", "8005", "--ariston-port", "8005"],
-    ],
-)
-def test_bad_ports_are_refused_before_anything_starts(argv, capsys):
-    assert main(argv) == 2
-    assert "home-mcp:" in capsys.readouterr().err
+def test_the_services_are_the_discovered_servers_over_http_on_the_ports_mcp_kit_gives(install):
+    fake_servers(install)
+    servers = discover()
+    ports = allocate_ports([s.name for s in servers])
+    services = build_services(servers, ports, [])
+    assert [s.name for s in services] == ["alpha_mcp", "beta_mcp", "gamma_mcp"]
+    for service, server in zip(services, servers, strict=True):
+        assert list(service.command[:3]) == server.command()
+        assert service.command[3:6] == ("--transport", "streamable-http", "--port")
+        assert service.command[6] == str(service.port) == str(ports[service.name])
+        assert "--host" not in service.command  # loopback by default: no token needed
+
+
+def test_trace_flags_are_forwarded_to_every_server(install):
+    fake_servers(install)
+    servers = discover()
+    services = build_services(
+        servers, allocate_ports([s.name for s in servers]), ["--trace-bodies"]
+    )
+    assert all(s.command[-1] == "--trace-bodies" for s in services)
+
+
+def test_list_shows_the_servers_with_their_urls_and_starts_nothing(install, capsys):
+    fake_servers(install)
+    assert main(["--list"]) == 0
+    lines = capsys.readouterr().out.splitlines()
+    assert [line.split()[0] for line in lines] == ["alpha_mcp", "beta_mcp", "gamma_mcp"]
+    assert all("http://127.0.0.1:" in line and line.endswith("/mcp") for line in lines)
+
+
+def test_only_starts_the_servers_asked_for_and_accepts_dashes(install, capsys):
+    fake_servers(install)
+    assert main(["--only", "beta-mcp", "--list"]) == 0
+    assert [line.split()[0] for line in capsys.readouterr().out.splitlines()] == ["beta_mcp"]
+
+
+def test_an_unknown_server_is_refused_with_the_list_of_the_installed_ones(install, capsys):
+    fake_servers(install)
+    assert main(["--only", "nope_mcp"]) == 2
+    err = capsys.readouterr().err
+    assert "nope_mcp" in err and "alpha_mcp" in err and "gamma_mcp" in err
+
+
+def test_nothing_installed_is_reported(monkeypatch, capsys):
+    from mcp_kit import discovery
+
+    monkeypatch.setattr(discovery, "entry_points", lambda group: [])
+    assert main([]) == 2
+    assert "aucun serveur" in capsys.readouterr().err
+
+
+def test_the_ports_of_a_server_do_not_depend_on_which_ones_are_started(install, capsys):
+    fake_servers(install)
+    main(["--list"])
+    everything = dict(line.split() for line in capsys.readouterr().out.splitlines())
+    main(["--only", "gamma_mcp", "--list"])
+    alone = dict(line.split() for line in capsys.readouterr().out.splitlines())
+    assert alone["gamma_mcp"] == everything["gamma_mcp"]
 
 
 # --- foreground program (home-chat) ---------------------------------------------------------

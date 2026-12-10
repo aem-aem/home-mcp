@@ -95,15 +95,16 @@ la connexion, identifiant de passerelle (affiché `***`).
 uv run ariston-mcp --transport streamable-http --port 8001     # premier terminal
 uv run mcp-chat --mcp-url http://127.0.0.1:8001/mcp \
   --base-url https://votre-llm.example/v1 --model nom-du-modele \
-  --system-prompt-file prompts/ariston.fr.md --approval confirm-flag    # second terminal
+  --system-prompt-file src/ariston_mcp/prompt.fr.md --approval confirm-flag    # second terminal
 ```
 
-Pour utiliser le chauffe-eau **et** Salfeld dans la même conversation, `uv run home-mcp` démarre les
-deux serveurs et `mcp-chat` accepte plusieurs `--mcp-url` avec `prompts/maison.fr.md` (voir le README
-principal, « Plusieurs serveurs MCP à la fois »).
+Pour utiliser le chauffe-eau **et** les autres serveurs dans la même conversation, `uv run home-chat`
+les découvre, les lance et assemble leurs prompts ; `home-mcp` les sert en HTTP et `mcp-chat` accepte
+plusieurs `--mcp-url` (voir le README principal, « Plusieurs serveurs MCP à la fois »). Le serveur
+s'appelle `ariston_mcp`, comme son paquet.
 
 Avec `--approval confirm-flag`, l'agent demande votre accord avant tout appel qui porte
-`confirm=true`. Le prompt `prompts/ariston.fr.md` impose en plus l'aperçu avant toute modification.
+`confirm=true`. Le prompt `src/ariston_mcp/prompt.fr.md` (livré avec le paquet) impose en plus l'aperçu avant toute modification.
 
 ## Sécurité et comportements à connaître
 

@@ -140,6 +140,12 @@ Pour chaque outil : service d'action, outil MCP avec `confirm`, tests simulés (
 - [x] 11.8 Compléter le README : lancement du serveur en HTTP, de l'agent avec le serveur Salfeld et avec un autre serveur, variables, changement de prompt, politiques d'approbation, et la section Termux (non vérifié, alternative d'une interface Web ouverte depuis le téléphone).
   _Exigences : 16.4_
 
+- [x] 11.9 Réponse coupée par `max_tokens` : message qui donne la limite et le réglage à changer (au lieu de « Échec de l'appel au LLM ou à un outil (MaxTokensReachedException) »), conversation qui continue, plafond par défaut relevé de 1000 à 4000. Tests contre un vrai serveur MCP avec un faux modèle qui s'arrête sur `max_tokens`, avant et après un appel d'outil.
+  _Exigences : 13.9_
+
+- [x] 11.10 Historique à l'invite : `readline` chargé au démarrage de la vraie console (`enable_line_editing`), réponses d'approbation retirées de l'historique, repli sans historique si `readline` manque. Vérifié dans un vrai pseudo-terminal (↑ puis Entrée renvoie le message précédent) et par des tests.
+  _Exigences : 13.10_
+
 ## 13. Traces (exigences 17 et 18)
 
 - [x] 13.1 Trace des appels au portail : `portal/trace.py` (event hooks `httpx`), modes `off` (défaut), `calls`, `bodies`, options `--trace`, `--trace-bodies` et `--trace-chars` (rien n'est affiché sans option), variables `SALFELD_TRACE_API` et `SALFELD_TRACE_API_CHARS`. Tests : une ligne par appel, nouvelles tentatives, erreur réseau, aucun secret ni corps de `login*` dans aucun mode, corps non consommé, longueurs. Vérifié sur le vrai portail dans les deux modes.

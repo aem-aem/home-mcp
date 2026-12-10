@@ -336,8 +336,7 @@ src/mcp_chat/
 ├── approval.py        # hook Strands: interruption selon la politique
 ├── core.py            # ChatAgent: construction, ask(), resolve(), reset(), set_prompt()
 └── cli.py             # boucle interactive et commandes /prompt, /reset, /tools, /quit
-prompts/
-└── salfeld.fr.md      # prompt prêt à l'emploi pour le serveur Salfeld (hors du paquet)
+src/salfeld_mcp/prompt.fr.md   # prompt prêt à l'emploi pour le serveur Salfeld (livré avec son paquet)
 ```
 
 - **Cœur (`core.py`).** `ChatAgent.create(settings)` construit l'`OpenAIModel` (`client_args={"api_key", "base_url"}`, `model_id`, `params`) et le `MCPClient` pointé sur l'URL, avec l'en-tête `Authorization` si un jeton est défini. `await agent.ask(text)` renvoie soit une réponse, soit des approbations en attente ; `await agent.resolve(approvals)` reprend l'agent. Aucun `print` ni `input` dans ce module : c'est ce qui permet une interface Web ou Termux plus tard.
@@ -362,17 +361,17 @@ prompts/
 | Prompt système | `--system-prompt-file` | `AGENT_PROMPT_FILE` | `prompts/default.md` du paquet |
 | Politique d'approbation | `--approval` | `AGENT_APPROVAL` | `writes` |
 | Température | `--temperature` | `LLM_TEMPERATURE` | `0.2` |
-| Tokens max | `--max-tokens` | `LLM_MAX_TOKENS` | `1000` |
+| Tokens max | `--max-tokens` | `LLM_MAX_TOKENS` | `4000` |
 | Lecture seule | `--read-only` | — | non |
 
   Le paramètre est prioritaire sur la variable, qui l'est sur la valeur par défaut. La clé ne se passe que par l'environnement. Le jeton MCP n'est jamais un paramètre : on donne le **nom** de la variable qui le contient.
-- **Prompts.** Le prompt par défaut du paquet est générique : langue de réponse, date du jour et fuseau (injectés au démarrage), ne jamais inventer de valeur. Le prompt Salfeld (`prompts/salfeld.fr.md`) vit hors du paquet : il décrit l'usage du téléphone de l'enfant, la règle « aperçu avant toute modification », les pas de 5 minutes et la lecture des durées. Les deux sont de simples fichiers modifiables.
+- **Prompts.** Le prompt par défaut du paquet est générique : langue de réponse, date du jour et fuseau (injectés au démarrage), ne jamais inventer de valeur. Le prompt Salfeld (`src/salfeld_mcp/prompt.fr.md`) est livré avec le paquet du serveur, pas avec `mcp_chat` : il décrit l'usage du téléphone de l'enfant, la règle « aperçu avant toute modification », les pas de 5 minutes et la lecture des durées. Les deux sont de simples fichiers modifiables.
 - **CLI (`cli.py`).** `mcp-chat` ouvre la conversation ; `mcp-chat "question"` répond une fois. Commandes : `/prompt` (affiche), `/prompt <fichier>` (change et efface l'historique), `/reset`, `/quit`. Les approbations s'affichent avec l'outil et ses arguments, et attendent `o` ou `n`. Exemple pour ce projet :
 
 ```bash
 mcp-chat --mcp-url http://127.0.0.1:8000/mcp --mcp-token-env SALFELD_MCP_TOKEN \
          --base-url https://llm.example/v1 --model mon-modele \
-         --system-prompt-file prompts/salfeld.fr.md --approval confirm-flag
+         --system-prompt-file src/salfeld_mcp/prompt.fr.md --approval confirm-flag
 ```
 
 ### 11.3 Risques et points à vérifier

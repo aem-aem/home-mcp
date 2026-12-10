@@ -178,13 +178,15 @@ Décisions prises avec l'utilisateur :
 
 #### Critères d'acceptation
 1. LE projet DOIT fournir une commande `mcp-chat` qui ouvre une conversation interactive en ligne de commande et peut aussi répondre à une seule question passée en argument.
-2. L'agent DOIT être construit avec le SDK Strands Agents et utiliser les outils d'un ou de plusieurs serveurs MCP désignés par leur URL Streamable HTTP (`--mcp-url`, répétable, ou `MCP_URL`) ; chaque serveur peut avoir son propre jeton (`URL,VARIABLE`). Il NE DOIT PAS avoir de valeur par défaut propre à un serveur particulier.
+2. L'agent DOIT être construit avec le SDK Strands Agents et utiliser les outils d'un ou de plusieurs serveurs MCP désignés par leur URL Streamable HTTP (`--mcp-url`, répétable, ou `MCP_URL`) ; chaque serveur peut avoir son propre jeton (`URL,VARIABLE`) et un nom (`NOM=URL`), qui préfixe ses outils (`NOM_outil`) seulement quand deux serveurs nomment un outil de la même façon. L'agent peut aussi lancer lui-même un serveur et lui parler en stdio (`--mcp-command [NOM=]COMMANDE`, `--mcp-log`) ; une commande donnée sur la ligne de commande remplace l'`MCP_URL` de l'environnement. Il NE DOIT PAS avoir de valeur par défaut propre à un serveur particulier.
 3. LE paquet `mcp_chat` NE DOIT importer aucun module de `salfeld_mcp`, ni contenir de mot, d'outil ou de réglage propre à Salfeld, de sorte qu'on puisse l'extraire dans un autre projet sans modification.
 4. SI le serveur demande un jeton, ALORS L'agent DOIT l'envoyer en `Authorization: Bearer`, lu dans la variable d'environnement dont le nom est donné par `--mcp-token-env` (par défaut `MCP_TOKEN`), afin de pouvoir garder plusieurs jetons dans un même `.env`.
 5. L'agent DOIT conserver l'historique de la conversation jusqu'à la fin de la session, et la commande `/reset` DOIT l'effacer.
 6. SI le serveur MCP est injoignable, ALORS L'agent DOIT échouer au démarrage avec un message clair indiquant l'URL, sans afficher de secret.
 7. ~~Les dépendances de l'agent sont optionnelles (extra `agent`).~~ Remplacé à la demande de l'utilisateur : Strands et le client OpenAI sont des dépendances normales du projet (`uv sync` suffit) ; les outils de développement ne sont pas installés sous Android.
 8. L'agent NE DOIT envoyer aucune télémétrie, métrique ou trace à un tiers : les seules communications réseau sont celles vers le serveur MCP et le LLM configurés. Le code DOIT désactiver OpenTelemetry avant de charger Strands, et un test DOIT le vérifier.
+9. SI la réponse du modèle est interrompue parce qu'elle atteint la longueur maximale (`max_tokens`), ALORS L'agent DOIT afficher un message qui le dit, donne la limite en vigueur et indique le réglage à changer (`--max-tokens`, `LLM_MAX_TOKENS`), sans le confondre avec une panne du LLM ou d'un outil ; la conversation DOIT pouvoir continuer. La limite par défaut DOIT laisser la place d'un récapitulatif de plusieurs appareils et du raisonnement d'un modèle qui raisonne : 4000 tokens.
+10. À l'invite de la conversation, la flèche haut DOIT rappeler les messages précédents de la session et les flèches gauche et droite DOIVENT permettre de corriger la ligne. Les réponses d'approbation (« o », « n ») NE DOIVENT PAS entrer dans cet historique. Si le module `readline` manque, l'invite DOIT fonctionner sans historique.
 
 ### Exigence 14 – LLM compatible OpenAI et prompt système
 
@@ -196,7 +198,7 @@ Décisions prises avec l'utilisateur :
 3. SI l'URL du serveur MCP, l'URL du LLM, le modèle ou la clé manque, ALORS L'agent DOIT échouer au démarrage avec un message qui nomme l'élément manquant, sans afficher la clé.
 4. LE prompt système DOIT pouvoir être changé : par un fichier (`--system-prompt-file`), par la variable `AGENT_PROMPT_FILE`, et pendant la conversation par la commande `/prompt <fichier>`. La commande `/prompt` seule DOIT afficher le prompt actuel.
 5. Sans fichier indiqué, L'agent DOIT utiliser un prompt par défaut **générique**, fourni dans le paquet : il fixe la langue de réponse, la date du jour et le fuseau, et demande de ne jamais inventer de valeurs ni d'identifiants. Il NE DOIT mentionner aucun serveur particulier.
-6. LE dépôt DOIT fournir à part, hors du paquet `mcp_chat`, un prompt prêt à l'emploi pour le serveur Salfeld (`prompts/salfeld.fr.md`), que l'on passe avec `--system-prompt-file`.
+6. LE paquet `salfeld_mcp` DOIT livrer un prompt prêt à l'emploi (`src/salfeld_mcp/prompt.fr.md`), hors du paquet `mcp_chat`, que l'on passe avec `--system-prompt-file` et que `home-chat` assemble avec ceux des autres serveurs.
 7. QUAND le prompt change pendant la conversation, L'agent DOIT repartir d'un historique vide, et le dire.
 8. L'agent DOIT permettre de régler la température et le nombre maximal de tokens de la réponse par paramètre, avec des valeurs par défaut prudentes.
 

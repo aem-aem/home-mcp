@@ -73,7 +73,7 @@ Choix proposés, à confirmer : voir « Points à confirmer » en fin de documen
 1. LE serveur DOIT parler en stdio par défaut et pouvoir parler en Streamable HTTP (`--transport streamable-http`), écouter sur `127.0.0.1` par défaut, refuser de démarrer hors boucle locale sans jeton (`ARISTON_MCP_TOKEN`) et exiger `Authorization: Bearer` quand un jeton est défini.
 2. LE serveur NE DOIT RIEN afficher sur ses appels au portail par défaut ; `--trace` DOIT afficher une ligne par requête et le total par outil, sur stderr, sans jamais écrire identifiants, jeton ni corps de connexion.
 3. LE serveur DOIT fournir un README avec le lancement, les variables, les deux outils, l'avertissement « non officiel » et l'usage avec `mcp-chat`.
-4. LE dépôt DOIT fournir un prompt système pour `mcp-chat` (`prompts/ariston.fr.md`) qui impose l'aperçu avant toute modification et la demande d'accord.
+4. LE dépôt DOIT fournir un prompt système pour `mcp-chat` (`src/ariston_mcp/prompt.fr.md`, livré avec le paquet) qui impose l'aperçu avant toute modification et la demande d'accord.
 
 ### Exigence 24 – Tests
 
@@ -81,6 +81,16 @@ Choix proposés, à confirmer : voir « Points à confirmer » en fin de documen
 1. LES tests unitaires DOIVENT utiliser un faux portail (HTTP simulé) pour : connexion, découverte de la passerelle, lecture, validation, aperçu sans écriture, écriture en deux temps, échec partiel, inchangé, `pending`, 401, 429, absence de secret dans les sorties.
 2. UNE suite de lecture en direct (`ARISTON_LIVE=1`) DOIT n'effectuer que des lectures.
 3. UNE suite d'écriture en direct (`ARISTON_LIVE_WRITE=1`) DOIT remettre le mode et les douches demandées d'origine dans un bloc `finally`, et NE DOIT être lancée qu'avec l'accord explicite de l'utilisateur.
+
+### Exigence 25 – Serveurs découverts à l'exécution (principe de conception demandé par l'utilisateur)
+
+#### Critères d'acceptation
+1. LES paquets `home_mcp`, `mcp_chat` et `mcp_kit` NE DOIVENT PAS connaître à l'avance les serveurs MCP possibles : ni nom, ni prompt, ni préfixe, ni port. Un test DOIT le vérifier (aucune occurrence d'un serveur concret dans leurs sources).
+2. LES serveurs DOIVENT être **découverts à l'exécution** par le groupe d'entry points `mcp_kit.servers` (`importlib.metadata`). Le **nom** d'un serveur est simplement celui de son **paquet Python** (paquet de premier niveau de l'entry point) ; la description est la première ligne de la docstring du paquet.
+3. CHAQUE serveur DOIT livrer son prompt dans son paquet (`prompt.<langue>.md`, `fr` par défaut : titre `# …`, introduction, sections `## …`) ; ses outils y sont écrits `{{tool:nom}}`. `home_mcp` DOIT assembler le prompt des seuls serveurs lancés ; un serveur sans prompt DOIT être signalé à l'agent sans empêcher le lancement.
+4. `mcp_chat` DOIT garder le nom d'un outil sauf si deux serveurs en proposent un de même nom ; ces outils DOIVENT alors devenir `<nom du serveur>_<outil>` (les deux serveurs nommés, sinon erreur claire) ; deux serveurs de même nom DOIVENT être refusés. `NOM=URL` et `NOM=COMMANDE` nomment un serveur. Les marques `{{tool:…}}` des prompts DOIVENT être remplacées par le nom réel.
+5. EN Streamable HTTP, `mcp_kit` DOIT décider des ports : un port stable par nom (plage 8100–8999), un autre libre si celui-là est pris, une erreur claire s'il n'y en a plus. `home_mcp` NE DOIT avoir ni table de ports ni option de port par serveur.
+6. `home-chat` DOIT proposer les serveurs découverts (numérotés à partir de 1, ordre alphabétique) ; `*` les prend tous ; `--servers` répond d'avance.
 
 ## Hors périmètre pour cette version
 

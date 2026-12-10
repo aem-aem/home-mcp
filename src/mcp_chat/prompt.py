@@ -3,11 +3,16 @@
 from __future__ import annotations
 
 import importlib.resources
+import re
+from collections.abc import Callable
 from datetime import datetime
 from pathlib import Path
 
 DAYS = ("lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche")
 PLACEHOLDERS = ("{{date}}", "{{time}}", "{{weekday}}", "{{timezone}}")
+# `{{tool:get_status}}` or `{{tool:my_server:get_status}}`: a tool, by its name on its server.
+_TOOL = re.compile(r"\{\{tool:(?:([A-Za-z_][A-Za-z0-9_]*):)?([A-Za-z_][A-Za-z0-9_]*)\}\}")
+ToolNamer = Callable[[str | None, str], str]
 
 
 class PromptError(Exception):
@@ -33,8 +38,13 @@ def read_prompt(path: Path | None) -> str:
     return text
 
 
-def render_prompt(text: str, now: datetime) -> str:
-    """Fill {{date}}, {{time}}, {{weekday}} and {{timezone}}; leave anything else untouched."""
+def render_prompt(text: str, now: datetime, tool_name: ToolNamer | None = None) -> str:
+    """Fill {{date}}, {{time}}, {{weekday}}, {{timezone}} and {{tool:...}}.
+
+    A tool may be called differently in the session than on its server (two servers with a tool of
+    the same name get the name of their server in front). `tool_name(server, name)` gives the name
+    it really has; without it, or when it does not know the tool, the original name is kept.
+    """
     values = {
         "{{date}}": now.strftime("%d/%m/%Y"),
         "{{time}}": now.strftime("%H:%M"),
@@ -43,4 +53,9 @@ def render_prompt(text: str, now: datetime) -> str:
     }
     for key, value in values.items():
         text = text.replace(key, value)
-    return text.strip()
+
+    def tool(match: re.Match[str]) -> str:
+        server, name = match.group(1), match.group(2)
+        return tool_name(server, name) if tool_name else name
+
+    return _TOOL.sub(tool, text).strip()
